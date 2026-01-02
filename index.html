@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nhập đơn vịt quay</title>
+  <style>
+    :root { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+    body { margin: 0; background: #f6f7fb; }
+    .wrap { max-width: 640px; margin: 0 auto; padding: 16px; }
+    .card { background: white; border-radius: 16px; padding: 16px; box-shadow: 0 6px 20px rgba(0,0,0,.06); }
+    h1 { font-size: 20px; margin: 0 0 10px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    label { display:block; font-size: 12px; color: #556; margin: 8px 0 6px; }
+    input, select, textarea, button {
+      width: 100%; box-sizing: border-box; padding: 12px;
+      border: 1px solid #d9deea; border-radius: 12px; font-size: 14px;
+      background: #fff;
+    }
+    textarea { min-height: 70px; resize: vertical; }
+    .row { margin-top: 10px; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+    button { border: 0; cursor: pointer; font-weight: 600; }
+    .primary { background: #2f5aa6; color: white; }
+    .ghost { background: #eef2ff; color: #2f5aa6; }
+    .hint { font-size: 12px; color: #667; margin-top: 10px; line-height: 1.4; }
+    .status { margin-top: 10px; padding: 10px 12px; border-radius: 12px; display:none; }
+    .ok { background:#e8fff0; color:#135c2c; border:1px solid #bff0cd; display:block; }
+    .err { background:#fff0f0; color:#7b1b1b; border:1px solid #f2b5b5; display:block; }
+    @media (max-width: 520px) { .grid, .actions { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Nhập đơn vịt quay</h1>
+
+      <div class="grid">
+        <div>
+          <label>Ngày</label>
+          <input id="ngay" type="date" />
+        </div>
+        <div>
+          <label>Kênh</label>
+          <select id="kenh">
+            <option value="">(trống)</option>
+            <option>Tai quay</option>
+            <option>Zalo</option>
+            <option>Facebook</option>
+            <option>Ship</option>
+            <option>Khac</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <label>Sản phẩm</label>
+        <select id="san_pham">
+          <option>Vịt quay (1 con)</option>
+          <option>Vịt quay (1/2 con)</option>
+          <option>Vịt quay (1/4 con)</option>
+        </select>
+      </div>
+
+      <div class="grid">
+        <div>
+          <label>Số lượng</label>
+          <input id="so_luong" type="number" inputmode="decimal" step="0.25" min="0" value="1" />
+        </div>
+        <div>
+          <label>Đơn giá (VND)</label>
+          <input id="don_gia" type="number" inputmode="numeric" step="1000" min="0" placeholder="vd: 320000" />
+        </div>
+      </div>
+
+      <div class="grid">
+        <div>
+          <label>Giảm giá (VND)</label>
+          <input id="giam_gia" type="number" inputmode="numeric" step="1000" min="0" value="0" />
+        </div>
+        <div>
+          <label>Thanh toán</label>
+          <select id="thanh_toan">
+            <option>Tien mat</option>
+            <option>Chuyen khoan</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <label>Ghi chú</label>
+        <textarea id="ghi_chu" placeholder="vd: khách hẹn 18:30 / xin thêm nước chấm..."></textarea>
+      </div>
+
+      <div class="actions">
+        <button class="primary" onclick="submitOrder()">Lưu đơn</button>
+        <button class="ghost" onclick="downloadExcel()">Tải Excel hiện tại</button>
+      </div>
+
+      <div id="status" class="status"></div>
+      <div class="hint">
+        Mẹo: trên Android, mở trang này bằng Chrome → menu ⋮ → <b>Add to Home screen</b> để dùng như app.
+      </div>
+    </div>
+  </div>
+
+<script>
+  // default date = today
+  const d = new Date();
+  const iso = d.toISOString().slice(0,10);
+  document.getElementById('ngay').value = iso;
+
+  function showStatus(ok, msg) {
+    const el = document.getElementById('status');
+    el.className = 'status ' + (ok ? 'ok' : 'err');
+    el.textContent = msg;
+  }
+
+  async function submitOrder() {
+    const payload = {
+      ngay: document.getElementById('ngay').value,
+      kenh: document.getElementById('kenh').value || null,
+      san_pham: document.getElementById('san_pham').value,
+      so_luong: parseFloat(document.getElementById('so_luong').value || '0'),
+      don_gia: parseInt(document.getElementById('don_gia').value || '0', 10),
+      giam_gia: parseInt(document.getElementById('giam_gia').value || '0', 10),
+      thanh_toan: document.getElementById('thanh_toan').value,
+      ghi_chu: document.getElementById('ghi_chu').value || null
+    };
+
+    if (!payload.ngay) return showStatus(false, "Bạn chưa chọn ngày.");
+    if (!payload.san_pham) return showStatus(false, "Bạn chưa chọn sản phẩm.");
+    if (!payload.so_luong || payload.so_luong <= 0) return showStatus(false, "Số lượng phải > 0.");
+    if (!payload.don_gia || payload.don_gia <= 0) return showStatus(false, "Bạn chưa nhập đơn giá.");
+
+    try {
+      const res = await fetch('/api/order', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Lỗi không rõ.");
+      showStatus(true, `Đã lưu ✅ Mã đơn: ${data.ma_don}`);
+      document.getElementById('ghi_chu').value = "";
+      document.getElementById('giam_gia').value = "0";
+      document.getElementById('so_luong').value = "1";
+      // keep date for same-day entries
+    } catch (e) {
+      showStatus(false, "Không lưu được: " + e.message);
+    }
+  }
+
+  function downloadExcel() {
+    window.location.href = '/download';
+  }
+</script>
+</body>
+</html>
